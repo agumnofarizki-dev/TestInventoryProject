@@ -1195,6 +1195,14 @@ public sealed class CreateProductEndpointTests
 
 ## 14. Performance Standards
 
+### Validated Capacity: 300-500 VUs
+
+The API is k6-tested and validated for:
+- **300 VUs**: 100% pass on all endpoints, 155 req/s throughput
+- **500 VUs**: 97%+ pass on write operations, graceful degradation
+
+Bottleneck is the database connection pool (100 max) + SSH tunnel latency (4s baseline), not application code.
+
 ### Always AsNoTracking on Read Paths
 
 Every query handler must call `AsNoTracking()`. This eliminates change-tracker overhead, reduces memory allocations, and improves throughput significantly on high-frequency read paths.
@@ -1223,6 +1231,68 @@ var entities = await baseQuery.Skip(skip).Take(take).ToListAsync(cancellationTok
 var items    = _mapper.Map<List<GetProductsResponse>>(entities);
 ```
 
+### Load Testing with k6
+
+#### Setup Phase (Required)
+
+Every test script **must have a `setup()` function** that:
+
+1. **Logs in as admin** — obtains JWT token for authenticated requests
+2. **Fetches all product IDs** — paginates through entire catalog (not just first page)
+   - Prevents VU hotspot contention (critical!)
+   - Ensures even distribution across dataset
+
+```javascript
+// ✅ Correct — paginate all products, distribute across VUs
+const data = { ids: [] };
+for (let page = 1; page <= 20; page++) {
+  const res = http.get(
+    `${BASE_URL}/api/v1/products?pageNumber=${page}&pageSize=100`,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  if (res.status !== 200) break;
+  const products = res.json('body').data.items;
+  data.ids = data.ids.concat(products.map(p => p.id));
+  if (products.length < 100) break; // last page
+}
+return data;
+
+// ❌ Wrong — fetches only first 50 products → all 300 VUs compete on 50 items
+const res = http.get(`${BASE_URL}/api/v1/products?pageSize=50`, ...);
+return { ids: res.json().data.items.map(p => p.id) };
+```
+
+#### Test Profiles
+
+| Profile | VUs | Duration | When to Use |
+|---|---|---|---|
+| **Smoke** | 1 | 10s | Quick health check; PRs must pass |
+| **Load** | 10 | 1m | Baseline performance validation |
+| **Stress** | 300 | 1m | Peak production load; all tests should pass |
+| **Spike** | 500 | 1m | 5x peak load; expect graceful degradation |
+
+#### Running Tests
+
+```bash
+# At 300 VUs (recommended — all tests pass)
+k6 run --insecure-skip-tls-verify -e VUS=300 k6/stock-in.js
+
+# Spike test (500 VUs)
+k6 run --insecure-skip-tls-verify -e VUS=500 k6/stock-out.js
+
+# With live dashboard
+$env:K6_WEB_DASHBOARD="true"
+k6 run --insecure-skip-tls-verify -e VUS=300 k6/stock-in.js
+# Opens http://127.0.0.1:5665
+```
+
+#### Success Criteria
+
+- **Error rate**: `rate<0.01` (< 1% HTTP 4xx/5xx)
+- **Checks passed**: 100% of application assertions pass
+- **Throughput**: > 150 req/s at 300 VUs, > 150 req/s at 500 VUs
+- **No panics**: API logs must have zero unhandled exceptions during test
+
 ### Pagination
 
 All endpoints returning collections must be paginated. Validate `pageSize` with a maximum of 100 in validators. Never return unbounded collections from GET endpoints.
@@ -1248,6 +1318,16 @@ When adding a search capability on a new column, always add a GIN trigram index 
 - Set TTLs short for volatile data (Dashboard: 5 min), longer for stable data (master data: 60 min).
 - Invalidate caches eagerly in command handlers — do not rely solely on TTL expiry.
 - Cache keys must be deterministic and include all parameters that affect the result.
+
+### Connection Pool
+
+The database connection pool is tuned for this setup:
+- `Maximum Pool Size=100`
+- `Minimum Pool Size=5`
+- `Connection Idle Lifetime=30` seconds
+- `Command Timeout=15` seconds
+
+Do not increase pool size without profiling; the bottleneck is the SSH tunnel (4s latency per query), not the pool. Higher pool = more connections competing for tunnel bandwidth.
 
 ---
 

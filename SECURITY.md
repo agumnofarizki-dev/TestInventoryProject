@@ -1,5 +1,8 @@
 # Security Architecture
 
+> **Status**: ✅ Implemented for Development  
+> **Current Dev Config**: JWT secret 32+ chars, BCrypt IterationCount=10,000, HTTPS enforced, Redis NOAUTH
+
 This document describes the security posture of the Inventory Management API, including the implemented controls, configuration requirements, and recommendations for production deployment.
 
 ---

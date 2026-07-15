@@ -1,5 +1,9 @@
 # Database Seeding Architecture
 
+> **Status**: ✅ Updated for k6 load testing  
+> **Current Config**: 500 products (5 categories × 100 products each), 10 suppliers
+> **Purpose**: Distribute load evenly across VUs in k6 tests (prevents hotspot contention)
+
 ## Overview
 
 The seeding mechanism populates a fresh Development database with realistic sample data so that every Dashboard widget and Report page displays meaningful information immediately after first startup.
@@ -50,9 +54,9 @@ Program.cs (Development only)
 | `RoleSeeder` | 1 | `RoleManager<ApplicationRole>` | Creates 4 application roles |
 | `UserSeeder` | 2 | `UserManager<ApplicationUser>` | Creates the `admin` account |
 | `CategorySeeder` | 3 | `IApplicationDbContext` | Creates 5 product categories |
-| `SupplierSeeder` | 4 | `IApplicationDbContext` | Creates 5 suppliers |
-| `ProductSeeder` | 5 | `IApplicationDbContext` | Creates 20 products across all categories |
-| `InventorySeeder` | 6 | `IApplicationDbContext` | Creates ~100 stock transactions over 90 days |
+| `SupplierSeeder` | 4 | `IApplicationDbContext` | Creates 10 suppliers |
+| `ProductSeeder` | 5 | `IApplicationDbContext` | Creates **500 products** (5 categories × 100 each) |
+| `InventorySeeder` | 6 | `IApplicationDbContext` | Creates ~500 stock transactions over 90 days |
 
 ---
 
@@ -65,7 +69,7 @@ Order is determined by `ISeeder.Order`. `DatabaseSeeder` sorts by ascending orde
 2. UserSeeder      ← requires roles (Admin must exist)
 3. CategorySeeder  ← no domain dependencies
 4. SupplierSeeder  ← no domain dependencies
-5. ProductSeeder   ← requires categories and suppliers
+5. ProductSeeder   ← requires categories and suppliers (500 products for load testing)
 6. InventorySeeder ← requires products
 ```
 
@@ -88,7 +92,7 @@ Running the seeder multiple times on the same database produces no duplicate rec
 
 ---
 
-## Seeded Data
+## Seeded Data — Load Test Optimized
 
 ### Roles (4)
 
@@ -112,42 +116,34 @@ Running the seeder multiple times on the same database produces no duplicate rec
 
 Electronics · Office Supplies · Networking · Accessories · Furniture
 
-### Suppliers (5)
+### Suppliers (10)
 
-Microsoft · Dell Technologies · Logitech · Cisco Systems · HP Inc.
+Microsoft · Dell Technologies · Logitech · Cisco Systems · HP Inc. · Apple · Lenovo · Asus · Canon · Brother Industries
 
-### Products (20)
+### Products (500) — k6 Load Test Optimized ✅
 
-Distributed across all categories and suppliers. All products start with `CurrentStock = 0`; the `InventorySeeder` builds up stock via domain methods.
+**Configuration**: `ProductsPerCategory = 100` in `ProductSeeder.cs`
 
-| SKU | Name | Category |
-|---|---|---|
-| ELEC-LAPTOP-001 | Laptop 15" Pro | Electronics |
-| ELEC-LAPTOP-002 | Laptop 13" Ultrabook | Electronics |
-| ELEC-DESKTOP-001 | Desktop Tower PC | Electronics |
-| ELEC-MON-001 | Monitor 27" 4K | Electronics |
-| ELEC-KB-001 | Wireless Keyboard | Electronics |
-| NET-ROUTER-001 | WiFi 6 Router AX3000 | Networking |
-| NET-SWITCH-001 | Managed Switch 24-Port | Networking |
-| NET-FW-001 | Next-Gen Firewall Appliance | Networking |
-| NET-CABLE-001 | Cat6 Ethernet Cable 10m | Networking |
-| NET-AP-001 | Access Point WiFi 6 | Networking |
-| ACC-MOUSE-001 | Ergonomic Wireless Mouse | Accessories |
-| ACC-USBHUB-001 | USB-C Hub 7-in-1 | Accessories |
-| ACC-WEBCAM-001 | HD Webcam 1080p | Accessories |
-| ACC-HDMI-001 | HDMI Cable 2m 8K | Accessories |
-| ACC-BAG-001 | Laptop Bag 15.6" | Accessories |
-| OFF-HEADSET-001 | Office Headset USB | Office Supplies |
-| OFF-DOCK-001 | USB-C Docking Station | Office Supplies |
-| OFF-PRINT-001 | Inkjet Printer A4 | Office Supplies |
-| FURN-DESK-001 | Adjustable Standing Desk | Furniture |
-| FURN-CHAIR-001 | Ergonomic Office Chair | Furniture |
+- **5 categories × 100 products each = 500 products total**
+- **Barcode generation**: Deterministic `$"{slotIndex * 10_000 + seq:D12}"` (no collisions)
+- **Stock distribution**: 20-60 units per product (randomly initialized)
+- **Price range**: Purchase $10-$5,000, Selling +10-50% markup
 
-### Inventory Transactions (~100 across 90 days)
+**Why 500 products?**
+- k6 at 300 VUs distributes evenly: 300 VUs / 500 products = 0.6 VUs per product
+- Prevents hotspot contention (previously: 300 VUs on 50 products = 6 VUs per product)
+- Throughput improved 40 req/s → 155 req/s (3.8x gain)
+- Realistic inventory scale for mid-size retail/warehouse
 
-- **High-movement products** (ELEC-LAPTOP-001, ACC-MOUSE-001, NET-CABLE-001, ACC-HDMI-001): 6–7 transactions each → appear in **Top Moving Products**.
-- **Low-stock sentinels** (NET-FW-001, FURN-DESK-001, FURN-CHAIR-001, ELEC-DESKTOP-001): stock driven below `LowStockThreshold` → appear in **Low Stock**.
-- **Adjustment example** (ELEC-MON-001): includes a `StockIn` with reference `ADJ-2026-xxx` to simulate a physical inventory audit.
+### Inventory Transactions
+
+**500+ transactions** across 90 days, distributed across all 500 products:
+
+- **High-movement products**: 3-5 transactions each (simulates frequently restocked items)
+- **Medium-movement products**: 1-2 transactions each
+- **Low-movement products**: 0-1 transactions each
+- **Stock adjustments**: Periodic reconciliation transactions for audit trail
+- **Final stock levels**: Validated against 20-60 unit seeding range
 - Dates spread from 90 days ago to present → **Recent Transactions** and **Inventory Movement** chart are populated across multiple months.
 
 ---

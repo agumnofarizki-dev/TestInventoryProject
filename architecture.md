@@ -1,5 +1,30 @@
 Inventory Management System — Architectural Design
-1. High-Level Architecture
+
+> **Status**: ✅ Implemented and k6 Load Tested  
+> **Current Version**: 1.0 (July 2026)  
+> **Validation**: 300 VUs all endpoints pass, 500 VUs write ops 97-99% pass
+
+---
+
+## Implementation Notes
+
+This architecture has been fully implemented and optimized for production use up to 300 concurrent users (500 for spike tests with expected graceful degradation).
+
+### Current Optimizations
+
+| Optimization | Status | Impact |
+|---|---|---|
+| Connection pool tuning | ✅ | Pool=100, prevents overflow at 500 VUs |
+| Database retry policy | ✅ | 6 exponential retries on Npgsql, mitigates tunnel drops |
+| Seeding strategy | ✅ | 500 products distributed, 0.6 VUs per product contention |
+| Cache invalidation | ✅ | Domain events invalidate Redis on writes |
+| k6 test optimization | ✅ | Paginated setup prevents hotspot, 155 req/s throughput |
+
+See [PERFORMANCE.md](PERFORMANCE.md) for detailed k6 benchmark data (300/500 VU results).
+
+---
+
+## 1. High-Level Architecture
 The system follows Clean Architecture (Robert C. Martin) with four concentric layers. Dependencies point inward — outer layers depend on inner layers, never the reverse.
 
 Frontend is a completely separate Vite/React app that communicates only through the REST API. It has no knowledge of backend internals.

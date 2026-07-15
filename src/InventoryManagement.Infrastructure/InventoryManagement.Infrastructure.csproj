@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>InventoryManagement.Infrastructure</RootNamespace>
+  </PropertyGroup>
+
+  <!-- ── Project references ─────────────────────────────────────────────────
+       Infrastructure implements the interfaces declared in the Application layer
+       and works with Domain entities directly.  It must NOT reference Persistence
+       (the two are sibling implementation projects) and must NOT reference API
+       (that would invert the dependency flow).
+  ──────────────────────────────────────────────────────────────────────────── -->
+  <ItemGroup>
+    <ProjectReference Include="..\InventoryManagement.Application\InventoryManagement.Application.csproj" />
+    <ProjectReference Include="..\InventoryManagement.Domain\InventoryManagement.Domain.csproj" />
+  </ItemGroup>
+
+  <!-- ── NuGet packages ─────────────────────────────────────────────────────
+       Only abstractions and lightweight helpers are listed here; full provider
+       packages (ASP.NET Core Identity, StackExchange.Redis, MailKit, etc.) are
+       added per-service as they are implemented.
+
+       Microsoft.AspNetCore.Http.Abstractions
+         Brings in IHttpContextAccessor, used by CurrentUserService to read
+         claims from the active HTTP request without depending on HttpContext
+         directly.
+
+       Microsoft.Extensions.Caching.Abstractions
+         Brings in IDistributedCache, which CacheService wraps so that the
+         backing store (in-memory, Redis, SQL Server, etc.) can be swapped
+         via configuration without touching the service implementation.
+  ──────────────────────────────────────────────────────────────────────────── -->
+  <ItemGroup>
+    <PackageReference Include="Bogus" Version="35.6.5" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.11" />
+    <PackageReference Include="Microsoft.AspNetCore.Http.Abstractions" Version="2.2.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.11" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Abstractions" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="8.0.11" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="8.0.0" />
+    <PackageReference Include="OpenTelemetry.Exporter.Console" Version="1.16.0" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.16.0" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.16.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.16.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.EntityFrameworkCore" Version="1.16.0-beta.1" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" Version="1.16.0" />
+  </ItemGroup>
+
+</Project>

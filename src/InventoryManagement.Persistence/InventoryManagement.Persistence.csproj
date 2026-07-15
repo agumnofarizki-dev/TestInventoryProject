@@ -1,0 +1,66 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>InventoryManagement.Persistence</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Required for AddIdentity<TUser,TRole>() which lives in the ASP.NET Core
+         shared framework. Non-web SDK projects need this explicit reference. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <!-- ── Domain project reference ─────────────────────────────────────────── -->
+  <!-- Persistence depends on Domain entities, value objects, interfaces, and  -->
+  <!-- enums. It must NEVER reference Application — that would invert the       -->
+  <!-- Clean Architecture dependency flow.                                      -->
+  <ItemGroup>
+    <ProjectReference Include="..\InventoryManagement.Domain\InventoryManagement.Domain.csproj" />
+    <ProjectReference Include="..\InventoryManagement.Application\InventoryManagement.Application.csproj" />
+  </ItemGroup>
+
+  <!-- ── NuGet packages ────────────────────────────────────────────────────── -->
+  <!--                                                                          -->
+  <!-- Microsoft.EntityFrameworkCore 8.x                                       -->
+  <!--   Core ORM: DbContext, DbSet, change tracking, LINQ provider.           -->
+  <!--                                                                          -->
+  <!-- Npgsql.EntityFrameworkCore.PostgreSQL 8.x                               -->
+  <!--   PostgreSQL provider: maps EF Core to Npgsql wire protocol.            -->
+  <!--   Required for UseXminAsConcurrencyToken, HasPostgresExtension,         -->
+  <!--   TIMESTAMPTZ, NUMERIC, GIN indexes, and partial indexes.               -->
+  <!--                                                                          -->
+  <!-- Microsoft.EntityFrameworkCore.Design 8.x                                -->
+  <!--   Enables "dotnet ef migrations add / update" tooling. PrivateAssets    -->
+  <!--   set to "All" so it does not leak into consuming projects.             -->
+  <!--                                                                          -->
+  <!-- Ardalis.Specification 8.x                                               -->
+  <!--   Specification pattern interfaces (ISpecification<T>).                 -->
+  <!--   Shared between Application (query definitions) and Persistence        -->
+  <!--   (evaluator).                                                           -->
+  <!--                                                                          -->
+  <!-- Ardalis.Specification.EntityFrameworkCore 8.x                           -->
+  <!--   Translates ISpecification<T> predicates into EF Core LINQ queries.    -->
+  <!--   SpecificationEvaluator and ISpecificationRepository live here.        -->
+  <!--                                                                          -->
+  <!-- Bogus 34.x                                                               -->
+  <!--   Generates realistic fake data for seed classes (names, emails, etc.). -->
+  <!--   Only used during development / migration seeding.                     -->
+  <!--                                                                          -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.11" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.11" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="8.0.11" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.11">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Ardalis.Specification" Version="8.0.0" />
+    <PackageReference Include="Ardalis.Specification.EntityFrameworkCore" Version="8.0.0" />
+    <PackageReference Include="Bogus" Version="34.0.2" />
+  </ItemGroup>
+
+</Project>

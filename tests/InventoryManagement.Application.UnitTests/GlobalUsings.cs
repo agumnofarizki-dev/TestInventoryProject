@@ -1,0 +1,14 @@
+global using AutoMapper;
+global using MediatR;
+global using FluentAssertions;
+global using FluentValidation.TestHelper;
+global using Microsoft.EntityFrameworkCore;
+global using NSubstitute;
+global using Xunit;
+global using InventoryManagement.Application.Common;
+global using InventoryManagement.Application.Features.Product.Create;
+global using InventoryManagement.Application.Interfaces;
+global using InventoryManagement.Application.UnitTests.Common;
+global using InventoryManagement.Domain.Entities;
+global using InventoryManagement.Domain.Enums;
+global using InventoryManagement.Domain.ValueObjects;

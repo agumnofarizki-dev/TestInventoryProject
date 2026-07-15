@@ -1,0 +1,9 @@
+global using FluentAssertions;
+global using MediatR;
+global using NSubstitute;
+global using System.Net;
+global using System.Net.Http.Json;
+global using Xunit;
+global using InventoryManagement.Application.Common;
+global using InventoryManagement.Application.Features.Product.Create;
+global using InventoryManagement.API.IntegrationTests;
